@@ -1,0 +1,36 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_REGION: "ap-south-1"
+    AWS_ACCOUNT_ID: "123456789012"
+    REPOSITORY_URI: "123456789012.dkr.ecr.ap-south-1.amazonaws.com/net8aws-prod"
+
+phases:
+  install:
+    runtime-versions:
+      dotnet: 8.0
+      nodejs: 18
+    commands:
+      - echo Installing dependencies...
+      - dotnet --info
+      - if [ -d frontend ]; then cd frontend && npm ci && cd ..; fi
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REPOSITORY_URI
+  build:
+    commands:
+      - dotnet restore src/Net8Aws
+      - dotnet build src/Net8Aws -c Release --no-restore
+      - dotnet test src/Net8Aws.Tests -c Release --logger "trx" --collect:"XPlat Code Coverage"
+      - if [ -d frontend ]; then cd frontend && npm run build && cd ..; fi
+      - docker build -t net8aws-prod .
+      - docker tag net8aws-prod:latest $REPOSITORY_URI:latest
+  post_build:
+    commands:
+      - docker push $REPOSITORY_URI:latest
+      - printf '[{"name":"Net8Aws","imageUri":"%s"}]' $REPOSITORY_URI:latest > imagedefinitions-prod.json
+artifacts:
+  files:
+    - imagedefinitions-prod.json
+    - src/Net8Aws.Tests/TestResults/**/*

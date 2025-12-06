@@ -1,0 +1,21 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f6f9fc;
+    color: #222;
+}
+
+button {
+    background: #0078d4;
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+pre {
+    background: #fff;
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 12px;
+}
